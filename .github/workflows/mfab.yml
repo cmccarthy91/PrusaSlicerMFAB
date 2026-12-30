@@ -25,7 +25,7 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends autoconf automake build-essential ca-certificates cmake git \
-            libbz2-dev libdbus-1-dev libgl-dev libglu1-mesa-dev libgmp-dev libhwloc-dev liblzma-dev libmpfr-dev \
+            libbz2-dev libdbus-1-dev libegl-dev libgl-dev libglew-dev libglu1-mesa-dev libgmp-dev libhwloc-dev liblzma-dev libmpfr-dev \
             libpng-dev libtool libx11-dev m4 ninja-build patch perl python3 python3-pytest texinfo zlib1g-dev
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Get the compiled libraries from the last run
