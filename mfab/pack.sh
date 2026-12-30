@@ -10,8 +10,8 @@ mkdir -p "$3"
 out=$(cd "$3" && pwd)
 box="$out/mfab-slicer"
 mkdir -p "$box/bin" "$box/profiles" "$box/resources"
-cp "$1/slicer/src/prusa-slicer" "$box/bin/"
-strip "$box/bin/prusa-slicer"
+cp "$1/slicer/src/prusa-slicer" "$1/slicer/src/OCCTWrapper.so" "$box/bin/"
+strip "$box/bin/prusa-slicer" "$box/bin/OCCTWrapper.so"
 # The slicer finds its data beside its program. Screen pictures, fonts and translations are left out.
 cp -r "$root/resources/data" "$root/resources/profiles" "$box/resources/"
 cp "$here/slicer_service.py" "$here/README.md" "$root/LICENSE" "$box/"

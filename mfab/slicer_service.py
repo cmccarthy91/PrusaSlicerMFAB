@@ -115,6 +115,19 @@ MOVE = re.compile(r"G[0-3] ")
 AXIS = re.compile(r"([XY])(-?\d*\.?\d+)")
 
 
+def corners_of(bed: str) -> list[tuple[float, float]]:
+    return [tuple(map(float, corner.split("x"))) for corner in bed.split(",")]
+
+
+def bed_middle(settings_file: Path) -> str:
+    """Where to put the part. A 3MF keeps its own position otherwise, which can hang off the bed."""
+    bed = re.search(r"^bed_shape\s*=\s*(\S+)", settings_file.read_text(encoding="utf-8"), re.MULTILINE)
+    if not bed:
+        raise Refused(422, "bad_profile", "That printer setting has no bed size. Report this.")
+    corners = corners_of(bed.group(1))
+    return ",".join(f"{(min(c[i] for c in corners) + max(c[i] for c in corners)) / 2:g}" for i in (0, 1))
+
+
 def read_result(path: Path) -> tuple[dict, bool]:
     """The slicer's own numbers, and whether every move of the part stays on the bed.
 
@@ -149,7 +162,7 @@ def read_result(path: Path) -> tuple[dict, bool]:
         except (KeyError, ValueError):
             return None
 
-    corners = [tuple(map(float, c.split("x"))) for c in found["bed"].split(",")] if "bed" in found else []
+    corners = corners_of(found["bed"]) if "bed" in found else []
     fits = bool(corners) and all(
         min(c[i] for c in corners) <= low[axis] and high[axis] <= max(c[i] for c in corners)
         for i, axis in enumerate("XY"))
@@ -281,7 +294,8 @@ class Slicer:
     def _slice(self, job: Job) -> dict:
         s = self.settings
         result = job.folder / "result.gcode"
-        command = [s.engine, "--export-gcode", "--threads", "2", "--load", str(s.profiles / f"{job.profile}.ini"),
+        chosen = s.profiles / f"{job.profile}.ini"
+        command = [s.engine, "--export-gcode", "--threads", "2", "--load", str(chosen), "--center", bed_middle(chosen),
                    # Settings on the command line win over every file, so nothing can ask for a program to run.
                    "--post-process", "", "--output", str(result), str(job.folder / f"part{job.kind}")]
         log = job.folder / "log.txt"

@@ -128,6 +128,11 @@ def test_a_3mf_slices_and_a_program_named_inside_it_never_runs(call, tmp_path):
     assert not mark.exists()
 
 
+def test_a_step_file_slices(call):
+    job = call.slice("cube.step", (Path(__file__).parent / "parts" / "cube20.step").read_bytes())
+    assert job["state"] == "done" and job["stats"]["layers"] == 100, job
+
+
 @pytest.mark.parametrize("name,data,code", [
     ("tall.stl", block(20, 20, 900), "does_not_fit"),
     ("wide.stl", block(900, 20, 20), "does_not_fit"),

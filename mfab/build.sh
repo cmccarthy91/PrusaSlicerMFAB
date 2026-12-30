@@ -21,4 +21,4 @@ done
 CMAKE_BUILD_PARALLEL_LEVEL=$jobs ninja -C "$out/deps" -j "${DEP_JOBS:-2}" $targets
 cmake -S "$src" -B "$out/slicer" -G Ninja -DCMAKE_BUILD_TYPE=Release -DSLIC3R_STATIC=ON -DSLIC3R_GUI=OFF \
     -DSLIC3R_BUILD_TESTS=OFF -DCMAKE_PREFIX_PATH="$out/deps/destdir/usr/local"
-ninja -C "$out/slicer" -j "$jobs" PrusaSlicer
+ninja -C "$out/slicer" -j "$jobs" PrusaSlicer OCCTWrapper  # the second one reads STEP files

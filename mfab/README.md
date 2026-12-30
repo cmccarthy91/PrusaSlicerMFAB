@@ -19,14 +19,14 @@ message is written for the person using it.
 
 `stats`: `print_seconds`, `filament_mm`, `filament_cm3`, `filament_g`, `layers`. Null means the slicer did not say.
 
-Failure codes: `does_not_fit`, `unreadable`, `too_slow`, `too_big`, `slicer_failed`.
+Failure codes: `does_not_fit`, `unreadable`, `too_slow`, `too_big`, `bad_profile`, `slicer_failed`.
 
 ## Behavior
 
 - One part slices at a time, five wait. The uploaded part is deleted when slicing ends, the print file after one hour.
 - Jobs live in memory. A restart loses them and the caller sends the part again.
 - Print settings inside a 3MF are thrown away, because they can name a program to run.
-- A part that leaves the bed is refused. PrusaSlicer run by command does not check width by itself.
+- Every part is placed in the middle of the bed. A part that leaves the bed is refused. PrusaSlicer run by command does not check width by itself.
 - Only settings files in `profiles/` can be used. `practice` is for tests. Never print from it.
 
 ## Settings
