@@ -25,14 +25,25 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends autoconf automake build-essential ca-certificates cmake git \
-            libdbus-1-dev libgmp-dev libmpfr-dev libtool m4 ninja-build patch perl python3 python3-pytest texinfo zlib1g-dev
+            libbz2-dev libdbus-1-dev libgl-dev libglu1-mesa-dev libgmp-dev libhwloc-dev liblzma-dev libmpfr-dev \
+            libpng-dev libtool libx11-dev m4 ninja-build patch perl python3 python3-pytest texinfo zlib1g-dev
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Keep the compiled libraries between runs
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - name: Get the compiled libraries from the last run
+        id: libraries
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: /tmp/build/deps/destdir
           key: trixie-libraries-${{ hashFiles('deps/**', 'mfab/build.sh') }}
-      - name: Build
+      - name: Build the libraries
+        if: steps.libraries.outputs.cache-hit != 'true'
+        run: LIBRARIES_ONLY=1 sh mfab/build.sh . /tmp/build
+      - name: Keep the compiled libraries for the next run
+        if: steps.libraries.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: /tmp/build/deps/destdir
+          key: trixie-libraries-${{ hashFiles('deps/**', 'mfab/build.sh') }}
+      - name: Build the slicer
         run: sh mfab/build.sh . /tmp/build
       - name: Pack
         run: sh mfab/pack.sh /tmp/build "$GITHUB_SHA" /tmp/packed
