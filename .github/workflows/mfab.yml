@@ -1,0 +1,42 @@
+name: MFAB slicer
+
+# Builds the command-only slicer and slices the test parts. Prusa's own workflows beside this one
+# need Prusa's private build repositories and are never used here.
+on:
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # The same Debian release as the server that runs it.
+    container: debian:trixie
+    timeout-minutes: 180
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends autoconf automake build-essential ca-certificates cmake git \
+            libdbus-1-dev libgmp-dev libmpfr-dev libtool m4 ninja-build patch perl python3 python3-pytest texinfo zlib1g-dev
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Keep the compiled libraries between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: /tmp/build/deps/destdir
+          key: trixie-libraries-${{ hashFiles('deps/**', 'mfab/build.sh') }}
+      - name: Build
+        run: sh mfab/build.sh . /tmp/build
+      - name: Pack
+        run: sh mfab/pack.sh /tmp/build "$GITHUB_SHA" /tmp/packed
+      - name: Slice the test parts
+        run: |
+          mkdir /tmp/try && tar -xzf /tmp/packed/mfab-slicer.tar.gz -C /tmp/try
+          SLICER_ENGINE=/tmp/try/mfab-slicer/bin/prusa-slicer python3 -m pytest -q -p no:cacheprovider mfab/tests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mfab-slicer
+          path: /tmp/packed
+          if-no-files-found: error
