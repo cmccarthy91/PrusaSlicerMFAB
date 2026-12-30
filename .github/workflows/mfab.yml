@@ -4,10 +4,15 @@ name: MFAB slicer
 # need Prusa's private build repositories and are never used here.
 on:
   workflow_dispatch:
-  pull_request:
+  push:
+    branches: [mfab, 'claude/**']
 
 permissions:
   contents: read
+
+concurrency:
+  group: mfab-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
