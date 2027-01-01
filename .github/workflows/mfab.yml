@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [mfab, 'claude/**']
+    tags: ['*-mfab.*']
 
 permissions:
   contents: read
@@ -56,3 +57,23 @@ jobs:
           name: mfab-slicer
           path: /tmp/packed
           if-no-files-found: error
+
+  # A tag such as 2.9.8-mfab.1 publishes what the job above built and tested, for servers to fetch by number.
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name mfab-slicer --dir packed
+          cd packed && sha256sum -c mfab-slicer.tar.gz.sha256
+          gh release create "$GITHUB_REF_NAME" mfab-slicer.tar.gz mfab-slicer.tar.gz.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "MFAB slicer $GITHUB_REF_NAME" \
+            --notes "PrusaSlicer with MFAB's service, for Debian 13 on x86-64. License: AGPL v3. Source: https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA"

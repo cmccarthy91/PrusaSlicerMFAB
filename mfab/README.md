@@ -46,3 +46,6 @@ Failure codes: `does_not_fit`, `unreadable`, `too_slow`, `too_big`, `bad_profile
 
 `sh mfab/build.sh . OUT` compiles, `sh mfab/pack.sh OUT COMMIT PACKED` makes the archive a server installs. GitHub does
 both in the "MFAB slicer" workflow and slices the test parts with the result. MFAB's changes are listed in CHANGES.md.
+
+A tag such as `2.9.8-mfab.1` on a commit of the `mfab` branch also publishes that build as a numbered release. Servers fetch
+it by number and check its SHA-256. A published number is never replaced: a change gets the next number.
