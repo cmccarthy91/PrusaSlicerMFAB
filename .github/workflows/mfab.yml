@@ -74,6 +74,9 @@ jobs:
         run: |
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name mfab-slicer --dir packed
           cd packed && sha256sum -c mfab-slicer.tar.gz.sha256
-          gh release create "$GITHUB_REF_NAME" mfab-slicer.tar.gz mfab-slicer.tar.gz.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "MFAB slicer $GITHUB_REF_NAME" \
-            --notes "PrusaSlicer with MFAB's service, for Debian 13 on x86-64. License: AGPL v3. Source: https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA"
+          notes="PrusaSlicer with MFAB's service, for Debian 13 on x86-64. License: AGPL v3. Source: https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA"
+          # A release made on github.com exists already, without files. A file that is there is never replaced.
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "MFAB slicer $GITHUB_REF_NAME" --notes ""
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" mfab-slicer.tar.gz mfab-slicer.tar.gz.sha256
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes "$notes"
