@@ -36,6 +36,7 @@ Failure codes: `does_not_fit`, `unreadable`, `too_slow`, `too_big`, `bad_profile
 | `SLICER_KEY_SHA256` | Required. SHA-256 of the caller's key, never the key |
 | `SLICER_SOURCE_URL` | Address of the exact source this build came from. A packed build fills it in. Without it the service will not start |
 | `SLICER_ENGINE`, `SLICER_PROFILES`, `SLICER_MEMORY_MB`, `SLICER_SECONDS`, `PORT` | Optional |
+| `SLICER_HOST` | Optional. `127.0.0.1` answers only callers on the same machine. Every address by default |
 
 ## Test
 

@@ -417,4 +417,5 @@ def serve(settings: Settings, port: int, host: str = "0.0.0.0") -> ThreadingHTTP
 
 
 if __name__ == "__main__":
-    serve(Settings.from_env(), int(os.environ.get("PORT", "8080"))).serve_forever()
+    serve(Settings.from_env(), int(os.environ.get("PORT", "8080")),
+          os.environ.get("SLICER_HOST", "0.0.0.0")).serve_forever()
