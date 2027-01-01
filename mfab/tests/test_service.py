@@ -68,8 +68,8 @@ class Client:
         c.close()
         return r.status, json.loads(data) if r.getheader("Content-Type") == "application/json" else data
 
-    def slice(self, name, data):
-        status, job = self("POST", f"/jobs?name={name}&profile=practice", data)
+    def slice(self, name, data, profile="practice"):
+        status, job = self("POST", f"/jobs?name={name}&profile={profile}", data)
         assert status == 202, job
         for _ in range(600):
             job = self("GET", f"/jobs/{job['id']}")[1]
@@ -112,6 +112,27 @@ def test_a_cube_slices_and_the_result_is_deleted_on_request(call):
     assert status == 200 and code.count(b";LAYER_CHANGE") == 100
     assert call("DELETE", f"/jobs/{job['id']}")[0] == 200
     assert call("GET", f"/jobs/{job['id']}")[0] == 404
+
+
+REAL = sorted(p.stem for p in svc.Settings.__dataclass_fields__["profiles"].default.glob("*.json") if p.stem != "practice")
+
+
+@pytest.mark.parametrize("profile", REAL)
+def test_each_printer_setting_slices_a_cube_for_its_own_printer(call, profile):
+    job = call.slice("cube.stl", block(20, 20, 20), profile)
+    assert job["state"] == "done", job
+    assert job["stats"]["layers"] == 100 and job["stats"]["filament_g"] > 0
+    code = call("GET", f"/jobs/{job['id']}/result")[1].decode()
+    model, heat, bed = {"mk3s-04-pla": ("MK3S", 210, 60), "mk3s-04-petg": ("MK3S", 240, 90)}[profile]
+    assert f'M862.3 P "{model}"' in code  # the printer stops when it is another model
+    assert f"\nM104 S{heat}" in code and f"\nM140 S{bed}" in code
+    assert call.slice("wide.stl", block(251, 20, 20), profile)["error"]["code"] == "does_not_fit"
+
+
+def test_no_setting_names_a_program_to_run_or_an_address():
+    for path in svc.Settings.__dataclass_fields__["profiles"].default.glob("*.ini"):
+        keys = {line.split("=", 1)[0].strip() for line in path.read_text(encoding="utf-8").splitlines() if "=" in line}
+        assert not keys & {"post_process", "print_host", "printhost_apikey"}, path.name
 
 
 def test_a_3mf_slices_and_a_program_named_inside_it_never_runs(call, tmp_path):
