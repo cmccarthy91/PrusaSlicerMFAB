@@ -8,6 +8,7 @@ Starting point: PrusaSlicer 2.9.8, commit 9d6d12461f0ac466fa3f923a266a6ba818ef46
 | Date | File | Change |
 | --- | --- | --- |
 | 2026-12-30 | `mfab/`, `.github/workflows/mfab.yml` | Added the slicer service, its build and its tests. |
+| 2027-01-01 | `mfab/slicer_service.py`, `mfab/tests/test_service.py` | A slice under way stops when the service is stopped. |
 | 2026-12-30 | `.github/workflows/build_flatpak.yml`, `build_osx.yml`, `build_windows.yml` | Removed. They call Prusa's private build repositories and failed on every push. |
 
 ## Taking in a new Prusa release

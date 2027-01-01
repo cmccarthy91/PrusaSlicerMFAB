@@ -6,6 +6,7 @@ any caller with the key can use it. README.md is the interface document.
 """
 from __future__ import annotations
 
+import ctypes
 import hashlib
 import hmac
 import io
@@ -62,6 +63,9 @@ class Settings:
                    Path(env.get("SLICER_PROFILES", HERE / "profiles")),
                    memory=int(env.get("SLICER_MEMORY_MB", "1536")) * MB,
                    seconds=float(env.get("SLICER_SECONDS", "600")))
+
+
+PRCTL = getattr(ctypes.CDLL(None), "prctl", None)  # Linux only
 
 
 class Refused(Exception):
@@ -286,6 +290,8 @@ class Slicer:
 
     def _limits(self) -> None:
         s = self.settings
+        if PRCTL:  # when this service is stopped, a slice under way stops with it
+            PRCTL(1, signal.SIGKILL)
         os.nice(10)  # answering the caller comes before slicing
         resource.setrlimit(resource.RLIMIT_AS, (s.memory, s.memory))
         resource.setrlimit(resource.RLIMIT_FSIZE, (s.max_result, s.max_result))

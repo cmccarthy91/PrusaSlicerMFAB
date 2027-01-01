@@ -6,6 +6,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -186,3 +187,38 @@ def test_the_service_will_not_start_without_a_source_address(monkeypatch):
     monkeypatch.delenv("SLICER_SOURCE_URL", raising=False)
     with pytest.raises(SystemExit):
         svc.Settings.from_env()
+
+
+def test_a_slice_under_way_stops_when_the_service_is_killed(tmp_path):
+    engine, pid = tmp_path / "engine", tmp_path / "pid"
+    engine.write_text(f"#!/bin/sh\n[ \"$1\" = --help ] && echo PrusaSlicer-test && exit\necho $$ > {pid}.new\n"
+                      f"mv {pid}.new {pid}\nexec sleep 60\n")
+    engine.chmod(0o755)
+    run = f"""
+import sys; sys.path.insert(0, {str(Path(svc.__file__).parent)!r})
+import slicer_service as svc
+slicer = svc.serve(svc.Settings({hashlib.sha256(KEY.encode()).hexdigest()!r}, "x", {str(engine)!r}), 0, "127.0.0.1")
+print(slicer.server_address[1], flush=True)
+slicer.serve_forever()
+"""
+    service = subprocess.Popen([sys.executable, "-c", run], stdout=subprocess.PIPE, text=True)
+    try:
+        call = Client(int(service.stdout.readline()))
+        assert call("POST", "/jobs?name=a.stl&profile=practice", block(9, 9, 9))[0] == 202
+        for _ in range(100):
+            if pid.exists():
+                break
+            time.sleep(0.05)
+        engine_run = Path(f"/proc/{int(pid.read_text())}/cmdline")
+        assert b"sleep" in engine_run.read_bytes() or engine_run.exists()
+    finally:
+        service.kill()
+        service.wait()
+    for _ in range(100):
+        try:
+            if not engine_run.read_bytes():  # ended, and not yet collected
+                return
+        except OSError:
+            return
+        time.sleep(0.05)
+    raise AssertionError("the slice went on without the service")
